@@ -7,6 +7,9 @@ import BarsLoader from "../utils/loader";
 import { createUserWithEmailAndPassword, getAuth } from "firebase/auth";
 import { auth } from "../../../firebase-config";
 import FullScreenAlert from "../utils/alert";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 
 // Main App Component
 export default function App() {
@@ -19,12 +22,14 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [loader, setLoaader] = useState(false);
+  const [loader, setLoader] = useState(false);
   const [alert, setAlert] = useState(null);
+  const router = useRouter();
+  const provider = new GoogleAuthProvider();
 
   // Handle form submission
   const handleSubmit = (event) => {
-    setLoaader(true);
+    setLoader(true);
     event.preventDefault();
     console.log("Form Submitted!");
     console.log({
@@ -43,7 +48,7 @@ export default function App() {
         // Signed up
         const user = userCredential.user;
         console.log("success");
-        setLoaader(false);
+        setLoader(false);
         setAlert({
           type: "success",
           message: "Sign up successfully!",
@@ -51,8 +56,9 @@ export default function App() {
 
         // ...
       })
+
       .catch((error) => {
-        setLoaader(false);
+        setLoader(false);
         const errorCode = error.code;
         const errorMessage = error.message;
         console.log(errorMessage);
@@ -66,8 +72,34 @@ export default function App() {
 
   // Handle Google Sign-Up
   const handleGoogleSignUp = () => {
+    setLoader(true);
     console.log("Sign up with Google clicked!");
     // Add your Google auth logic here
+    signInWithPopup(auth, provider)
+      .then((result) => {
+        setLoader(false);
+        // This gives you a Google Access Token. You can use it to access the Google API.
+        const credential = GoogleAuthProvider.credentialFromResult(result);
+        const token = credential.accessToken;
+        // The signed-in user info.
+        const user = result.user;
+        // IdP data available using getAdditionalUserInfo(result)
+        router.push("/dashboard");
+        console.log(user);
+        // ...
+      })
+      .catch((error) => {
+        setLoader(false);
+        // Handle Errors here.
+        const errorCode = error.code;
+        const errorMessage = error.message;
+        // The email of the user's account used.
+        const email = error.customData.email;
+        // The AuthCredential type that was used.
+        const credential = GoogleAuthProvider.credentialFromError(error);
+        console.log("error", errorMessage);
+        // ...
+      });
   };
   const handleShowPassword = () => {
     setShowPassword(!showPassword);
@@ -81,7 +113,12 @@ export default function App() {
         <FullScreenAlert
           type={alert.type}
           message={alert.message}
-          onClose={() => setAlert(null)}
+          onClose={() => {
+            setAlert(null);
+            if (alert.type == "success") {
+              router.push("/dashboard");
+            }
+          }}
         />
       )}
 
@@ -287,12 +324,12 @@ export default function App() {
             {/* Log In Link */}
             <p className="mt-8 text-center text-sm text-gray-600">
               Already have an account?
-              <a
-                href="#"
+              <Link
+                href={"/login"}
                 className="font-medium text-indigo-600 hover:text-indigo-500"
               >
                 Log in
-              </a>
+              </Link>
             </p>
           </form>
         </div>

@@ -3,6 +3,10 @@ export default function FullScreenAlert({
   message,
   onClose,
 }) {
+  const onConfirm = () => {
+    console.log(onClose);
+    onClose();
+  };
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
       <div className="bg-white w-80 rounded-2xl shadow-xl p-6 animate-fadeIn">
@@ -48,7 +52,8 @@ export default function FullScreenAlert({
 
         {/* BUTTON */}
         <button
-          onClick={onClose}
+          type="button"
+          onClick={() => onConfirm()}
           className="mt-5 w-full bg-teal-600 text-white py-2 rounded-xl hover:bg-teal-700 transition"
         >
           OK

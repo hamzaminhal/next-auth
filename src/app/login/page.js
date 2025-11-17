@@ -1,15 +1,27 @@
 "use client";
 import { useState } from "react";
 import { GoogleIcon } from "../services";
+import Link from "next/link";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "../../../firebase-config";
+import FullScreenAlert from "../utils/alert";
+import BarsLoader from "../utils/loader";
+import { useRouter } from "next/navigation";
+import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
 
 export default function Login() {
+  const router = useRouter();
   // State for form inputs
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
+  const [loader, setLoader] = useState(false);
+  const [alert, setAlert] = useState(null);
+  const provider = new GoogleAuthProvider();
 
   // Handle form submission
   const handleSubmit = (event) => {
+    setLoader(true);
     event.preventDefault();
     console.log("Login Form Submitted!");
     console.log({
@@ -18,16 +30,71 @@ export default function Login() {
       rememberMe,
     });
     // Add your login logic here
+
+    signInWithEmailAndPassword(auth, email, password)
+      .then((userCredential) => {
+        setLoader(false);
+        // Signed in
+        const user = userCredential.user;
+        setAlert({
+          type: "success",
+          message: "Sign up successfully!",
+        });
+        // ...
+      })
+      .catch((error) => {
+        setLoader(false);
+        const errorCode = error.code;
+        const errorMessage = error.message;
+        setAlert({
+          type: "error",
+          message: errorMessage,
+        });
+      });
   };
 
   // Handle Google Sign-In
   const handleGoogleSignIn = () => {
     console.log("Sign in with Google clicked!");
     // Add your Google auth logic here
+    signInWithPopup(auth, provider)
+      .then((result) => {
+        // This gives you a Google Access Token. You can use it to access the Google API.
+        const credential = GoogleAuthProvider.credentialFromResult(result);
+        const token = credential.accessToken;
+        // The signed-in user info.
+        const user = result.user;
+        // IdP data available using getAdditionalUserInfo(result)
+        router.push("/dashboard");
+        // ...
+      })
+      .catch((error) => {
+        // Handle Errors here.
+        const errorCode = error.code;
+        const errorMessage = error.message;
+        // The email of the user's account used.
+        const email = error.customData.email;
+        // The AuthCredential type that was used.
+        const credential = GoogleAuthProvider.credentialFromError(error);
+        // ...
+      });
   };
 
   return (
     <div className="font-sans bg-gray-100 flex items-center justify-center min-h-screen p-4">
+      {loader && <BarsLoader />}
+      {alert && (
+        <FullScreenAlert
+          type={alert.type}
+          message={alert.message}
+          onClose={() => {
+            setAlert(null);
+            if (alert.type == "success") {
+              router.push("/dashboard");
+            }
+          }}
+        />
+      )}
       {/* Main Container */}
       <div className="container mx-auto max-w-full bg-white rounded-lg shadow-2xl overflow-hidden flex flex-col md:flex-row">
         {/* Left Column: Welcome Message */}
@@ -154,13 +221,13 @@ export default function Login() {
 
             {/* Sign Up Link */}
             <p className="mt-8 text-center text-sm text-gray-600">
-              Don't have an account?{" "}
-              <a
-                href="/signup"
+              Don't have an account?
+              <Link
+                href={"/signup"}
                 className="font-medium text-indigo-600 hover:text-indigo-500"
               >
                 Sign up
-              </a>
+              </Link>
             </p>
           </form>
         </div>
