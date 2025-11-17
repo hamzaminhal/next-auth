@@ -1,6 +1,12 @@
 "use client";
+
 import { useState } from "react";
 import { GoogleIcon } from "../services";
+import { EyeIcon, EyeOffIcon } from "../services/eye";
+import BarsLoader from "../utils/loader";
+import { createUserWithEmailAndPassword, getAuth } from "firebase/auth";
+import { auth } from "../../../firebase-config";
+import FullScreenAlert from "../utils/alert";
 
 // Main App Component
 export default function App() {
@@ -12,9 +18,13 @@ export default function App() {
   const [dob, setDob] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [loader, setLoaader] = useState(false);
+  const [alert, setAlert] = useState(null);
 
   // Handle form submission
   const handleSubmit = (event) => {
+    setLoaader(true);
     event.preventDefault();
     console.log("Form Submitted!");
     console.log({
@@ -27,6 +37,31 @@ export default function App() {
       rememberMe,
     });
     // Add your form submission logic here
+
+    createUserWithEmailAndPassword(auth, email, password)
+      .then((userCredential) => {
+        // Signed up
+        const user = userCredential.user;
+        console.log("success");
+        setLoaader(false);
+        setAlert({
+          type: "success",
+          message: "Sign up successfully!",
+        });
+
+        // ...
+      })
+      .catch((error) => {
+        setLoaader(false);
+        const errorCode = error.code;
+        const errorMessage = error.message;
+        console.log(errorMessage);
+        setAlert({
+          type: "error",
+          message: errorMessage,
+        });
+        // ..
+      });
   };
 
   // Handle Google Sign-Up
@@ -34,10 +69,22 @@ export default function App() {
     console.log("Sign up with Google clicked!");
     // Add your Google auth logic here
   };
+  const handleShowPassword = () => {
+    setShowPassword(!showPassword);
+  };
 
   return (
     <div className="font-sans bg-gray-100 flex items-center justify-center min-h-screen p-4">
       {/* Main Container */}
+      {loader && <BarsLoader />}
+      {alert && (
+        <FullScreenAlert
+          type={alert.type}
+          message={alert.message}
+          onClose={() => setAlert(null)}
+        />
+      )}
+
       <div className="container mx-auto max-w-full bg-white rounded-lg shadow-2xl overflow-hidden flex flex-col md:flex-row">
         {/* Left Column: Welcome Message */}
         <div className="w-full md:w-3/4 p-8 md:p-12 bg-gray-800 text-white flex flex-col justify-center">
@@ -161,15 +208,25 @@ export default function App() {
                 >
                   Password
                 </label>
-                <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                />
+                <div className="relative mt-1">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    id="password"
+                    name="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="block w-full px-3 py-2 pr-10 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                    placeholder="Enter your password"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleShowPassword}
+                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600"
+                  >
+                    {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                  </button>
+                </div>
               </div>
             </div>
 
